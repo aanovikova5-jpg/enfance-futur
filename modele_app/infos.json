@@ -1,0 +1,76 @@
+{
+  "colonnes": [
+    "homme",
+    "age",
+    "etudes_mere",
+    "etudes_pere",
+    "revenu_parents_k",
+    "notes",
+    "appartenance_ecole",
+    "proximite_parents",
+    "detresse",
+    "actes_delinquants",
+    "a_fume",
+    "jours_fume_30j",
+    "a_bu_alcool",
+    "sante",
+    "parents_au_foyer",
+    "urbain"
+  ],
+  "moyenne": {
+    "homme": 0.45501053265121877,
+    "age": 15.999097201324105,
+    "etudes_mere": 5.652723442672284,
+    "etudes_pere": 5.783629250677099,
+    "revenu_parents_k": 46.360818537466145,
+    "notes": 2.843539973919149,
+    "appartenance_ecole": 3.7486207242451606,
+    "proximite_parents": 4.455461931989166,
+    "detresse": 0.5194101715317484,
+    "actes_delinquants": 0.7616611495636473,
+    "a_fume": 0.5567258501354198,
+    "jours_fume_30j": 4.269936804092687,
+    "a_bu_alcool": 0.5594342461631057,
+    "sante": 3.8907613602166715,
+    "parents_au_foyer": 1.6650616912428529,
+    "urbain": 0.4938308757147156
+  },
+  "ecart": {
+    "homme": 0.4980467803394537,
+    "age": 1.7482249794960973,
+    "etudes_mere": 2.2510445008734568,
+    "etudes_pere": 2.0098665002340104,
+    "revenu_parents_k": 41.08880992041837,
+    "notes": 0.7470692614193907,
+    "appartenance_ecole": 0.8821471036794647,
+    "proximite_parents": 0.7683944125387908,
+    "detresse": 0.5696954398242186,
+    "actes_delinquants": 1.231391976859124,
+    "a_fume": 0.49684652172483484,
+    "jours_fume_30j": 9.563137679276998,
+    "a_bu_alcool": 0.49652972106590476,
+    "sante": 0.8994189005908388,
+    "parents_au_foyer": 0.5702365094796298,
+    "urbain": 0.500037185936411
+  },
+  "sorties": [
+    "y_riche",
+    "y_heureux",
+    "y_delinquance",
+    "y_sante"
+  ],
+  "moyenne_sorties": {
+    "y_riche": 0.2985891766687724,
+    "y_heureux": 0.34702042535270583,
+    "y_delinquance": 0.2830069488313329,
+    "y_sante": 0.582017266793009
+  },
+  "auc_reseau": {
+    "y_riche": 0.6556577201940725,
+    "y_heureux": 0.60667707249393,
+    "y_delinquance": 0.7342387659289068,
+    "y_sante": 0.6720469552457813
+  },
+  "n_entrees": 16,
+  "neurones_caches": 16
+}
