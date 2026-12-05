@@ -111,14 +111,25 @@ def predire(infos, model, valeurs):
         return torch.sigmoid(model(entree)).squeeze().numpy()
 
 
-def choix(label, options, defaut, aide=None, horizontal=False):
-    cles = list(options)
-    rep = st.radio(label, cles, index=cles.index(defaut), horizontal=horizontal, help=aide)
+MANQUANTES = []   # questions sans réponse, recalculée à chaque affichage (propre à chaque visiteur)
+VIDE = object()
+
+
+def choix(label, options, aide=None, horizontal=True):
+    """Question à choix, vide au départ. Renvoie le code Add Health, ou VIDE si pas encore répondu."""
+    rep = st.radio(label, list(options), index=None, horizontal=horizontal, help=aide)
+    if rep is None:
+        MANQUANTES.append(label)
+        return VIDE
     return options[rep]
 
 
-def echelle(label, options, defaut, aide=None):
-    rep = st.select_slider(label, options=list(options), value=defaut, help=aide)
+def liste(label, options, aide=None, conteneur=st):
+    """Liste déroulante, vide au départ (« Choisir… »)."""
+    rep = conteneur.selectbox(label, list(options), index=None, placeholder="Choisir…", help=aide)
+    if rep is None:
+        MANQUANTES.append(label)
+        return VIDE
     return options[rep]
 
 
@@ -147,71 +158,72 @@ infos, model = charger()
 r = {}
 
 st.header("1. Vous et votre famille")
-r["homme"] = choix("Vous êtes", {"Une fille": 0, "Un garçon": 1}, "Une fille", horizontal=True)
-r["age"] = st.select_slider("Votre âge en terminale", options=[16, 17, 18, 19], value=17,
-                            help="En général 17 ou 18 ans.")
+r["homme"] = choix("Vous êtes", {"Une fille": 0, "Un garçon": 1})
+r["age"] = choix("Votre âge en terminale", {"16 ans": 16, "17 ans": 17, "18 ans": 18, "19 ans": 19},
+                 aide="En général 17 ou 18 ans.")
 r["parents"] = choix(
     "En terminale, avec qui viviez-vous ?",
     {"Mes deux parents (ou beaux-parents)": 2, "Un seul parent": 1, "Aucun parent": 0},
-    "Mes deux parents (ou beaux-parents)",
-    aide="Compte les figures parentales du foyer : mère ou belle-mère, père ou beau-père.")
-r["urbain"] = choix("En terminale, où habitiez-vous ?", {"En ville": 1, "Hors des grandes villes": 0}, "En ville",
-                    horizontal=True)
+    aide="Compte les figures parentales du foyer : mère ou belle-mère, père ou beau-père.",
+    horizontal=False)
+r["urbain"] = choix("En terminale, où habitiez-vous ?", {"En ville": 1, "Hors des grandes villes": 0})
 c1, c2 = st.columns(2)
-with c1:
-    r["etudes_mere"] = ETUDES[st.selectbox("Études de votre mère", list(ETUDES), index=3)]
-with c2:
-    r["etudes_pere"] = ETUDES[st.selectbox("Études de votre père", list(ETUDES), index=3)]
-r["revenu"] = REVENU[st.select_slider(
-    "Revenu annuel du foyer",
-    options=list(REVENU), value="40 à 60 k$",
-    help="En milliers de dollars des années 1990. Repère : la moyenne de l'échantillon "
-         "était d'environ 48 k$.")]
+r["etudes_mere"] = liste("Études de votre mère", ETUDES, conteneur=c1)
+r["etudes_pere"] = liste("Études de votre père", ETUDES, conteneur=c2)
+r["revenu"] = liste("Revenu annuel du foyer", REVENU,
+                    aide="En milliers de dollars des années 1990. Repère : la moyenne de l'échantillon "
+                         "était d'environ 48 k$. Si vous ne savez pas, donnez un ordre d'idée.")
 
 st.header("2. Votre année de terminale")
 st.markdown("**Vos notes en terminale** (équivalence indicative : A ≈ 16-20, B ≈ 13-15, C ≈ 10-12, D < 10). "
             "Si vous n'aviez pas une matière, choisissez « Je n'avais pas ce cours ».")
-n1, n2, n3, n4 = st.columns(4)
-r["notes"] = [NOTE[col.selectbox(m, list(NOTE), index=1)]
-              for col, m in zip((n1, n2, n3, n4), ("Français", "Maths", "Histoire-géo", "Sciences"))]
+cols = st.columns(4)
+r["notes"] = [liste(m, NOTE, conteneur=col)
+              for col, m in zip(cols, ("Français", "Maths", "Histoire-géo", "Sciences"))]
 st.markdown("**Vous et votre lycée, en terminale**")
-r["ecole"] = [echelle(q, ACCORD, "D'accord") for q in (
+r["ecole"] = [choix(q, ACCORD) for q in (
     "Je me sentais proche des gens de mon lycée",
     "Je me sentais faire partie de mon lycée",
     "J'étais heureux ou heureuse dans mon lycée")]
 st.markdown("**En terminale, vous vous sentiez proche de…**")
-p1, p2 = st.columns(2)
-with p1:
-    m = st.select_slider("votre mère", options=list(PROCHE) + ["Pas concerné(e)"], value="Assez")
-with p2:
-    p = st.select_slider("votre père", options=list(PROCHE) + ["Pas concerné(e)"], value="Assez")
-r["proche_mere"] = PROCHE.get(m)
-r["proche_pere"] = PROCHE.get(p)
+PROCHE_OU_NON = {**PROCHE, "Pas concerné(e)": None}
+r["proche_mere"] = choix("votre mère", PROCHE_OU_NON)
+r["proche_pere"] = choix("votre père", PROCHE_OU_NON)
 
 st.header("3. Santé et moral")
-r["sante"] = echelle("En terminale, comment jugiez-vous votre santé ?", SANTE, "Très bonne")
+r["sante"] = choix("En terminale, comment jugiez-vous votre santé ?", SANTE)
 st.markdown("**En terminale, pendant une semaine normale, à quelle fréquence…**")
-r["detresse"] = [echelle(q, FREQ, "Jamais ou rarement") for q in (
+r["detresse"] = [choix(q, FREQ) for q in (
     "de petites choses vous agaçaient plus que d'habitude",
     "vous vous sentiez déprimé(e)",
     "vous vous sentiez triste")]
 
 st.header("4. Habitudes")
 r["a_fume"] = choix("En terminale, aviez-vous déjà essayé de fumer une cigarette, même une ou deux bouffées ?",
-                    {"Non": 0, "Oui": 1}, "Non", horizontal=True)
+                    {"Non": 0, "Oui": 1})
 r["jours_fume"] = 0
-if r["a_fume"]:
-    r["jours_fume"] = st.slider("À cette époque, sur un mois, combien de jours fumiez-vous ?", 0, 30, 0)
-r["alcool"] = choix("En terminale, aviez-vous déjà bu de l'alcool plus de 2 ou 3 fois dans votre vie (pas juste une gorgée) ?",
-                    {"Non": 0, "Oui": 1}, "Non", horizontal=True)
+if r["a_fume"] == 1:
+    jours = st.number_input("À cette époque, sur un mois, combien de jours fumiez-vous ? (0 à 30)",
+                            min_value=0, max_value=30, value=None, step=1, placeholder="Nombre de jours")
+    if jours is None:
+        MANQUANTES.append("jours de cigarette")
+    r["jours_fume"] = VIDE if jours is None else int(jours)
+r["alcool"] = choix("En terminale, aviez-vous déjà bu de l'alcool plus de 2 ou 3 fois dans votre vie "
+                    "(pas juste une gorgée) ?", {"Non": 0, "Oui": 1})
 st.markdown("**Pendant l'année de terminale, vous était-il arrivé de…** (cochez ce qui s'applique, sinon laissez vide)")
 r["actes"] = [st.checkbox(a) for a in ACTES]
 
 # =====================================================================
+st.header("Vos tendances vers 30 ans")
+if MANQUANTES:
+    n = len(MANQUANTES)
+    st.info(f"**Il reste {n} question{'s' if n > 1 else ''} à remplir** avant d'afficher vos résultats. "
+            "Les questions sans réponse n'ont pas de choix coché.")
+    st.stop()
+
 valeurs = construire_entree(r)
 probas = predire(infos, model, valeurs)
 
-st.header("Vos tendances vers 30 ans")
 st.markdown(
     "**Comment lire un pourcentage.** Le modèle regarde ce que sont devenues, vers 30 ans, les personnes "
     "de l'étude qui répondaient comme vous en terminale. 40 % veut dire : *sur 100 personnes avec ce profil, "
